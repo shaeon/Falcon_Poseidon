@@ -1,0 +1,65 @@
+# Ficheros del TT030 (submodulo TT030_MiSTer, rama main), a partir de sus
+# files_030.qip y files.qip: sin DSP ni IDE (FALCON_NO_DSP, FALCON_NO_IDE), sin
+# los puentes del 68040/68060. Los tres ficheros parcheados por build_tt.tcl van
+# desde rtl/falcon/ (en esta carpeta).
+set_global_assignment -name VERILOG_FILE ../TT030_MiSTer/rtl/AP68030/rtl/ap030_top.v
+set_global_assignment -name VERILOG_FILE ../TT030_MiSTer/rtl/AP68030/rtl/ap030_core.v
+set_global_assignment -name VERILOG_FILE ../TT030_MiSTer/rtl/AP68030/rtl/ap030_memsys.v
+set_global_assignment -name VERILOG_FILE ../TT030_MiSTer/rtl/AP68030/rtl/ap030_mmu.v
+set_global_assignment -name VERILOG_FILE ../TT030_MiSTer/rtl/AP68030/rtl/ap030_cache.v
+set_global_assignment -name VERILOG_FILE ../TT030_MiSTer/rtl/AP68030/rtl/ap030_bus.v
+set_global_assignment -name VERILOG_FILE ../TT030_MiSTer/rtl/AP68030/rtl/ap030_alu.v
+set_global_assignment -name VERILOG_FILE ../TT030_MiSTer/rtl/AP68030/rtl/ap030_muldiv.v
+set_global_assignment -name VERILOG_FILE ../TT030_MiSTer/rtl/AP68030/rtl/ap030_regfile.v
+set_global_assignment -name SEARCH_PATH ../TT030_MiSTer/rtl/AP68030/rtl
+set_global_assignment -name SEARCH_PATH ../TT030_MiSTer/rtl/AP68030/rtl/core
+set_global_assignment -name SEARCH_PATH ../TT030_MiSTer/rtl/falcon
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/falcon/falcon_cpubus.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../TT030_MiSTer/rtl/falcon/falcon_cpuclk.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../TT030_MiSTer/rtl/falcon/falcon_pipescan.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../TT030_MiSTer/rtl/falcon/falcon_tstat.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../TT030_MiSTer/rtl/falcon/falcon_l2.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/falcon/falcon_system.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../TT030_MiSTer/rtl/falcon/falcon_memarb.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../TT030_MiSTer/rtl/falcon/falcon_mbox_test.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../TT030_MiSTer/rtl/falcon/falcon_fpu_bridge.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../TT030_MiSTer/rtl/falcon/falcon_combel.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/falcon/falcon_videl.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../TT030_MiSTer/rtl/falcon/falcon_psg.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../TT030_MiSTer/rtl/falcon/falcon_mfp.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../TT030_MiSTer/rtl/falcon/falcon_mfp_timer.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../TT030_MiSTer/rtl/falcon/falcon_mfp_usart.sv
+set_global_assignment -name VERILOG_FILE ../TT030_MiSTer/rtl/scc/scc.v
+set_global_assignment -name VERILOG_FILE ../TT030_MiSTer/rtl/scc/scc_chan.v
+set_global_assignment -name VERILOG_FILE ../TT030_MiSTer/rtl/scu/scu.v
+set_global_assignment -name SYSTEMVERILOG_FILE ../TT030_MiSTer/rtl/vme/vme_atw800.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../TT030_MiSTer/rtl/vme/vme_et4000.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../TT030_MiSTer/rtl/falcon/falcon_acia.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../TT030_MiSTer/rtl/falcon/falcon_ikbd.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../TT030_MiSTer/rtl/falcon/falcon_ikbd_keymap.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../TT030_MiSTer/rtl/falcon/falcon_nvram.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../TT030_MiSTer/rtl/falcon/falcon_blitter.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../TT030_MiSTer/rtl/falcon/falcon_crossbar.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../TT030_MiSTer/rtl/falcon/falcon_audio_adc.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../TT030_MiSTer/rtl/falcon/falcon_ttdma.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../TT030_MiSTer/rtl/falcon/falcon_ttshift.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../TT030_MiSTer/rtl/falcon/falcon_fdc.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../TT030_MiSTer/rtl/falcon/falcon_fdc_ncr5380.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../TT030_MiSTer/rtl/falcon/falcon_scsi.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../TT030_MiSTer/rtl/falcon/falcon_lpt.sv
+
+# mist-modules
+set_global_assignment -name QIP_FILE ../common/mist-modules/mist_core.qip
+set_global_assignment -name VERILOG_FILE ../common/mist-modules/data_io.v
+set_global_assignment -name VERILOG_FILE ../common/mist-modules/i2s.v
+
+# propio del port (compartido con el Falcon)
+set_global_assignment -name SYSTEMVERILOG_FILE ../rtl/falcon_sdram.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../rtl/falcon_sd_bridge.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../rtl/falcon_vga_resync.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../rtl/falcon_fpu_mbox.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../rtl/fpu/fpu_engine.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../rtl/fpu/fpu_seq.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../rtl/fpu/fpu_top.sv
+set_global_assignment -name SEARCH_PATH ../rtl/fpu
+set_global_assignment -name SYSTEMVERILOG_FILE ../rtl/tt030_mist_top.sv

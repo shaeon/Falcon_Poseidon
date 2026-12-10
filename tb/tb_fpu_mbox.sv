@@ -18,7 +18,7 @@ task automatic wr16(input [9:0] off, input [15:0] v);
 	begin
 		k = off[2:0];
 		@(posedge clk);
-		addr <= {8'h06, 21'h1D2000 + off[9:3]};
+		addr <= {8'h30, 21'h1D2000 + off[9:3]};
 		din <= 64'd0; din[8*k +: 8] <= v[15:8]; din[8*(k+1) +: 8] <= v[7:0];
 		be <= 8'd3 << k; we <= 1;
 		@(negedge clk); while (busy) @(negedge clk);   // aceptada en el flanco siguiente
@@ -29,7 +29,7 @@ task automatic rd16(input [9:0] off, output [15:0] v);
 	reg [2:0] k;
 	begin
 		k = off[2:0];
-		@(posedge clk); addr <= {8'h06, 21'h1D2000 + off[9:3]}; rd <= 1;
+		@(posedge clk); addr <= {8'h30, 21'h1D2000 + off[9:3]}; rd <= 1;
 		@(negedge clk); while (busy) @(negedge clk);
 		@(posedge clk); rd <= 0;
 		while (!rdy) @(posedge clk);

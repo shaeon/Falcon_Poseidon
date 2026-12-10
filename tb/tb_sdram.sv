@@ -2,6 +2,8 @@
 // hace lecturas de 1 y 4 palabras y escrituras con byte enables al azar y
 // compara con una memoria de referencia; un modelo de SDRAM (CAS 3, rafaga
 // de 4) comprueba tRCD y que las ordenes van a la fila abierta.
+// Con -DA22 prueba los 32 MB del TT030 (ADDR_BITS 22): la mitad de las
+// palabras van a la mitad alta de la SDRAM (fila 4096 en adelante).
 `timescale 1ns/1ps
 module tb;
 reg clk = 0, clk_mem = 0;
@@ -15,7 +17,11 @@ wire busy, dready; wire [63:0] dout;
 reg rd = 0, we = 0; reg [7:0] bc = 1; reg [28:0] addr = 0; reg [63:0] din = 0; reg [7:0] be = 0;
 wire [12:0] A; wire [15:0] DQ; wire dqml, dqmh, nwe, ncas, nras, ncs, cke; wire [1:0] BA;
 
+`ifdef A22
+falcon_sdram #(.COL_BITS(9), .ADDR_BITS(22), .MEM_HZ(96_000_000)) dut (
+`else
 falcon_sdram #(.COL_BITS(9), .MEM_HZ(96_000_000)) dut (
+`endif
 	.clk(clk), .clk_mem(clk_mem), .clk_rd(clk_rd), .init(init),
 	.DDRAM_BUSY(busy), .DDRAM_BURSTCNT(bc), .DDRAM_ADDR(addr), .DDRAM_DOUT(dout),
 	.DDRAM_DOUT_READY(dready), .DDRAM_RD(rd), .DDRAM_DIN(din), .DDRAM_BE(be), .DDRAM_WE(we),
@@ -33,7 +39,11 @@ integer wr_left = 0; reg [21:0] wr_a; reg wr_ap; reg [1:0] wr_b;
 integer errors = 0;
 initial for (i = 0; i < 16; i = i + 1) qv[i] = 0;
 function [21:0] maddr(input [1:0] b, input [12:0] r, input [8:0] c);
+`ifdef A22
+	maddr = {r[12], r[9:0], b, c};    // filas 0..1023 y 4096..5119
+`else
 	maddr = {r[10:0], b, c};
+`endif
 endfunction
 always @(posedge clk_mem) begin
 	cyc = cyc + 1;
@@ -79,9 +89,17 @@ end
 
 // ---------------- modelo del arbitro ----------------
 reg [63:0] ref_m [0:4095];              // palabras 0..4095 de cada una de 4 zonas
+`ifdef A22
+function [21:0] waddr(input [11:0] k);  // 8 filas abajo y 8 arriba x 4 bancos
+	waddr = {k[11], 9'd0, k[10:8], k[7:6], 1'b0, k[5:0]};
+endfunction
+`define HI 7'h03
+`else
 function [20:0] waddr(input [11:0] k);  // reparte por filas y bancos
 	waddr = {8'd0, k[11:8], k[7:6], 1'b0, k[5:0]};   // 16 filas x 4 bancos
 endfunction
+`define HI 8'h06
+`endif
 integer n, j, k, beats; reg [63:0] exp_w, nw; reg [7:0] rbe;
 // busy a mitad de ciclo = el valor que ve el flanco siguiente
 reg busy_n = 1;
@@ -105,18 +123,18 @@ initial begin
 			nw = {$urandom, $urandom}; rbe = $urandom;
 			if (rbe == 0) rbe = 8'h01;
 			for (j = 0; j < 8; j = j + 1) if (rbe[j]) ref_m[k][8*j +: 8] = nw[8*j +: 8];
-			addr <= {8'h06, waddr(k)}; din <= nw; be <= rbe; bc <= 1; we <= 1;
+			addr <= {`HI, waddr(k)}; din <= nw; be <= rbe; bc <= 1; we <= 1;
 			cmd_wait;
 		end
 		1: begin    // lectura de una palabra
-			addr <= {8'h06, waddr(k)}; bc <= 1; rd <= 1; be <= 8'hFF;
+			addr <= {`HI, waddr(k)}; bc <= 1; rd <= 1; be <= 8'hFF;
 			cmd_wait;
 			beat_wait;
 			if (dout !== ref_m[k]) begin $display("ERROR lectura %0d: %h != %h", k, dout, ref_m[k]); errors = errors + 1; end
 		end
 		default: begin  // rafaga de 4 alineada
 			k = k & ~3;
-			addr <= {8'h06, waddr(k)}; bc <= 4; rd <= 1; be <= 8'hFF;
+			addr <= {`HI, waddr(k)}; bc <= 4; rd <= 1; be <= 8'hFF;
 			cmd_wait;
 			for (beats = 0; beats < 4; beats = beats + 1) begin
 				beat_wait;

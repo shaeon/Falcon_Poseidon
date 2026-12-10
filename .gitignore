@@ -9,3 +9,14 @@ poseidon/*.summary
 poseidon/*.smsg
 poseidon/rtl/
 poseidon/fpu_*.hex
+tt030/db/
+tt030/incremental_db/
+tt030/output_files/
+tt030/greybox_tmp/
+tt030/build_id.v
+tt030/*.qws
+tt030/*.rpt
+tt030/*.summary
+tt030/*.smsg
+tt030/rtl/
+tt030/fpu_*.hex

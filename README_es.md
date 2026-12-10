@@ -10,6 +10,8 @@ placa **Poseidon** (Cyclone IV GX EP4CGX150), que funciona como un MiST.
 El core de MiSTer va como submódulo y **no se modifica**: este repositorio solo
 añade lo que sustituye al framework `sys/` de MiSTer.
 
+También está el **Atari TT030** del mismo core, en `tt030/`: ver [TT030](#tt030).
+
 ## Qué lleva
 
 | Parte | De dónde |
@@ -82,6 +84,33 @@ salen directos; el cambio entre los dos caminos es automático.
 - **La NVRAM no se guarda.** Vuelve a los valores por defecto en cada arranque.
 - Sin puerto serie ni MIDI (la Poseidon no tiene pines para ellos).
 
+## TT030
+
+En la carpeta `tt030/` está también el **Atari TT030** del mismo core de
+MiSTer (rama `main`, proyecto `TT030.qpf`: el AP68030 con la FPU, sin DSP ni
+IDE), en el submódulo `TT030_MiSTer/`. Usa los mismos módulos que el Falcon
+(SDRAM, discos, FPU, vídeo VGA) y su propio top, `rtl/tt030_mist_top.sv`.
+
+- **Memoria.** ST-RAM de 10 MB (o 4 MB) y **16 MB de TT-RAM** en `$01000000`:
+  los 32 MB de la SDRAM, la mitad para el espacio de 24 bits del TT y la otra
+  mitad para la TT-RAM. En MiSTer la TT-RAM es de 64, 128 o 256 MB; al
+  compilar, `tt030/build_tt.tcl` cambia la opción de 64 MB a 16 MB (en una
+  copia de `falcon_cpubus.sv` y `falcon_system.sv`; el submódulo no se toca).
+  La opción "TT-RAM" del OSD se aplica en el reset en frío.
+- **TOS.** TOS 3.06 o EmuTOS (`etos512*.img`) de 512 KB, como `TT030.ROM` en la
+  raíz de la SD o desde "Load TOS".
+- **Discos.** Floppy A, Floppy B / CD (igual que en el Falcon), SCSI 0 y
+  SCSI 1.
+- **Vídeo.** Monitor VGA en color: ST baja, media y alta, y TT baja y media,
+  todo a 31 kHz por la salida con reloj de píxel uniforme. La resolución TT
+  alta (1280x960, monitor ECL) no está: el core la genera a 32 MHz (22 kHz,
+  22 Hz) y en MiSTer la convierte el escalador.
+- **Fuera:** las tarjetas VME (ATW800/2, Nova ET4000; en MiSTer van por el
+  framebuffer del escalador), el DaynaPORT y la impresora (en MiSTer los
+  atienden programas del ARM), los puertos serie y MIDI y la NVRAM guardada.
+
+Ocupación (Quartus 17.0): 101.601 LE de 149.760 (68 %), el 15 % de la memoria; todos los relojes cumplen tiempos (el del sistema con +4,4 ns en el modelo de 85 °C).
+
 ## Compilar
 
 Con Quartus Prime Lite 17.0:
@@ -89,6 +118,13 @@ Con Quartus Prime Lite 17.0:
 ```
 cd poseidon
 quartus_sh --flow compile falcon_poseidon
+```
+
+El TT030, igual desde `tt030/`:
+
+```
+cd tt030
+quartus_sh --flow compile tt030_poseidon
 ```
 
 o desde la interfaz, abriendo `poseidon/falcon_poseidon.qpf`. Hace falta
@@ -113,6 +149,9 @@ iverilog -g2012 -o tb_sdram tb/tb_sdram.sv rtl/falcon_sdram.sv && vvp tb_sdram
 iverilog -g2012 -o tb_sd tb/tb_sd_bridge.sv rtl/falcon_sd_bridge.sv && vvp tb_sd
 iverilog -g2012 -o tb_vga tb/tb_vga_resync.sv rtl/falcon_vga_resync.sv && vvp tb_vga
 cp rtl/fpu/*.hex . && iverilog -g2012 -Irtl/fpu -o tb_mbox tb/tb_fpu_mbox.sv rtl/falcon_fpu_mbox.sv rtl/fpu/fpu_*.sv && vvp tb_mbox
+# con -DA22 (32 MB, el TT030) y -DTT (discos del TT030):
+iverilog -g2012 -DA22 -o tb_sdram22 tb/tb_sdram.sv rtl/falcon_sdram.sv && vvp tb_sdram22
+iverilog -g2012 -DTT -o tb_sdtt tb/tb_sd_bridge.sv rtl/falcon_sd_bridge.sv && vvp tb_sdtt
 ```
 
 - `tb_sdram`: 6.000 lecturas de 1 y 4 palabras y escrituras con byte enables

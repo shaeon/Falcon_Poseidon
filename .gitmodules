@@ -5,3 +5,7 @@
 [submodule "common/mist-modules"]
 	path = common/mist-modules
 	url = https://github.com/teiram/mist-modules.git
+[submodule "TT030_MiSTer"]
+	path = TT030_MiSTer
+	url = https://github.com/apolkosnik/Falcon_MiSTer.git
+	branch = main

@@ -1,6 +1,7 @@
-# Compila el Falcon030 para Poseidon en GitHub con Quartus 17.0 (imagen Docker
-# raetro/quartus:17.0) y deja como resultado el .rbf y los informes. Al subir
-# una etiqueta v* (por ejemplo v1.0) crea ademas una Release con el .rbf.
+# Compila el Falcon030 y el TT030 para Poseidon en GitHub con Quartus 17.0
+# (imagen Docker raetro/quartus:17.0), uno en cada trabajo, y deja como
+# resultado los .rbf y los informes. Al subir una etiqueta v* (por ejemplo
+# v1.0) crea ademas una Release con los .rbf.
 #
 # - push / pull request: compila y sube el resultado (pestana Actions).
 # - Lanzar a mano: Actions > Build > Run workflow.
@@ -38,6 +39,18 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - core: Falcon030
+            dir: poseidon
+            rev: falcon_poseidon
+            rbf: Falcon_poseidon
+          - core: TT030
+            dir: tt030
+            rev: tt030_poseidon
+            rbf: TT030_poseidon
 
     steps:
       # La imagen de Quartus ocupa unos 6 GB comprimida: se libera sitio antes
@@ -47,7 +60,8 @@ jobs:
           sudo docker image prune --all --force
           df -h /
 
-      # Falcon_MiSTer (con AP68030 dentro) y common/mist-modules son submodulos
+      # Falcon_MiSTer (rama ap030), TT030_MiSTer (rama main) y
+      # common/mist-modules son submodulos
       - name: Descargar el repositorio con los submodulos
         uses: actions/checkout@v5
         with:
@@ -56,22 +70,23 @@ jobs:
       - name: Descargar Quartus 17.0
         run: docker pull raetro/quartus:17.0
 
-      # Compilacion completa: common/build_id.tcl (build_id.v y tablas .mem),
+      # Compilacion completa: el paso previo (common/build_id.tcl o
+      # tt030/build_tt.tcl: build_id.v, tablas .mem y ficheros parcheados),
       # sintesis, ajuste, ensamblado (con el .rbf) y tiempos
       - name: Compilar
         run: |
           docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -e QUARTUS_64BIT=1 \
-            -v "$GITHUB_WORKSPACE":/build -w /build/poseidon raetro/quartus:17.0 \
-            quartus_sh --flow compile falcon_poseidon
+            -v "$GITHUB_WORKSPACE":/build -w /build/${{ matrix.dir }} raetro/quartus:17.0 \
+            quartus_sh --flow compile ${{ matrix.rev }}
 
       # Recursos y tiempos en la pagina de la ejecucion; aviso si alguna
       # holgura es negativa (no para la compilacion: el .rbf sale igual)
       - name: Resumen
         if: always()
         run: |
-          OUT=poseidon/output_files/falcon_poseidon
+          OUT=${{ matrix.dir }}/output_files/${{ matrix.rev }}
           {
-            echo "## Falcon030 Poseidon (Quartus 17.0)"
+            echo "## ${{ matrix.core }} Poseidon (Quartus 17.0)"
             if [ -f "$OUT.fit.summary" ]; then
               echo '```'
               grep -E 'Fitter Status|Device|Total logic elements|Total memory bits|Total PLLs' "$OUT.fit.summary"
@@ -87,7 +102,7 @@ jobs:
             fi
           } >> "$GITHUB_STEP_SUMMARY"
           if [ -f "$OUT.sta.rpt" ] && sed -n '/Setup Summary/,/Removal Summary/p' "$OUT.sta.rpt" | grep -qE ';[[:space:]]*-[0-9]+\.[0-9]+[[:space:]]*;'; then
-            echo "::warning title=Tiempos::Hay holguras negativas: revisa falcon_poseidon.sta.rpt"
+            echo "::warning title=Tiempos::Hay holguras negativas: revisa ${{ matrix.rev }}.sta.rpt"
           fi
 
       - name: Preparar el resultado
@@ -95,8 +110,8 @@ jobs:
         run: |
           mkdir -p dist
           DATE=$(date -u +%Y%m%d)
-          OUT=poseidon/output_files/falcon_poseidon
-          [ -f "$OUT.rbf" ] && cp "$OUT.rbf" "dist/Falcon_poseidon_${DATE}.rbf"
+          OUT=${{ matrix.dir }}/output_files/${{ matrix.rev }}
+          [ -f "$OUT.rbf" ] && cp "$OUT.rbf" "dist/${{ matrix.rbf }}_${DATE}.rbf"
           for r in map fit sta flow asm; do
             [ -f "$OUT.$r.rpt" ] && cp "$OUT.$r.rpt" dist/
           done
@@ -106,7 +121,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v5
         with:
-          name: Falcon_poseidon-${{ github.sha }}
+          name: ${{ matrix.rbf }}-${{ github.sha }}
           path: dist/
           retention-days: 30
 
@@ -114,5 +129,5 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          files: dist/Falcon_poseidon_*.rbf
+          files: dist/${{ matrix.rbf }}_*.rbf
           generate_release_notes: true

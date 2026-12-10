@@ -12,6 +12,9 @@
 //             CD (.ISO, bloques de 2048 bytes); la otra unidad se expulsa
 //   MiST 2 -> 2 (IDE master)
 //   MiST 3 -> 4 (SCSI ID 0)
+// En el TT030 (TT = 1, sin IDE) las dos ultimas son los dos discos SCSI:
+//   MiST 2 -> 4 (SCSI ID 0)
+//   MiST 3 -> 5 (SCSI ID 1)
 //
 // Diferencias que se cubren aqui:
 //   - hps_io lleva un sd_lba y un sd_ack por ranura; user_io, uno para todas.
@@ -34,7 +37,9 @@
 //============================================================================
 `default_nettype none
 
-module falcon_sd_bridge (
+module falcon_sd_bridge #(
+	parameter bit TT = 0                // 1: TT030, imagenes 2 y 3 en SCSI 0 y 1
+) (
 	input  wire        clk,
 	input  wire        reset,
 
@@ -76,12 +81,15 @@ reg        mnt_cd;
 reg [21:0] msf_v;                   // cuenta del MSF del lead-out
 reg        msf_run = 1'b0;
 
+localparam [2:0] SL2 = TT ? 3'd4 : 3'd2;   // ranura del core de las imagenes 2 y 3
+localparam [2:0] SL3 = TT ? 3'd5 : 3'd4;
+
 function automatic [2:0] slot_of(input [1:0] m);
 	case (m)
 		2'd0: slot_of = 3'd0;
 		2'd1: slot_of = cd1 ? 3'd6 : 3'd1;
-		2'd2: slot_of = 3'd2;
-		default: slot_of = 3'd4;
+		2'd2: slot_of = SL2;
+		default: slot_of = SL3;
 	endcase
 endfunction
 
@@ -92,8 +100,8 @@ always @(posedge clk) begin
 	2'd0: begin
 		// las imagenes 0, 2 y 3 pasan tal cual
 		c_img_mounted[0] <= m_img_mounted[0];
-		c_img_mounted[2] <= m_img_mounted[2];
-		c_img_mounted[4] <= m_img_mounted[3];
+		c_img_mounted[SL2] <= m_img_mounted[2];
+		c_img_mounted[SL3] <= m_img_mounted[3];
 		if (m_img_mounted[1]) begin
 			mnt_size <= m_img_size;
 			mnt_cd   <= (m_img_size > 64'd3_145_728);
@@ -160,11 +168,11 @@ assign m_din       = c_buff_din[cs];
 
 // peticion pendiente por imagen de MiST (prioridad a la mas baja)
 wire [2:0] s1 = cd1 ? 3'd6 : 3'd1;
-wire [3:0] want = { c_rd[4] | c_wr[4], c_rd[2] | c_wr[2], c_rd[s1] | c_wr[s1], c_rd[0] | c_wr[0] };
+wire [3:0] want = { c_rd[SL3] | c_wr[SL3], c_rd[SL2] | c_wr[SL2], c_rd[s1] | c_wr[s1], c_rd[0] | c_wr[0] };
 wire [1:0] wsel = want[0] ? 2'd0 : want[1] ? 2'd1 : want[2] ? 2'd2 : 2'd3;
 wire [2:0] wslot = slot_of(wsel);
 wire [31:0] wlba = c_lba[wslot];
-wire       wwin = (wslot == 3'd4 || wslot == 3'd6) && (wlba[31:24] == 8'h7D || wlba[31:24] == 8'h7E);
+wire       wwin = (wslot >= 3'd4) && (wlba[31:24] == 8'h7D || wlba[31:24] == 8'h7E);   // SCSI 0, 1 o CD
 reg  [2:0] end_cnt;
 
 // respuestas de ventana

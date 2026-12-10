@@ -140,3 +140,70 @@ sin modificar). Placa: Poseidon, EP4CGX150DF27I7, Quartus 17.0.
 - Geometría de la SDRAM de la Poseidon: se supone 32 MB (13 filas, 9 columnas).
   Parámetro COL_BITS en falcon_sdram.
 - Fase del reloj de la SDRAM / latencia de lectura (parámetro RD_LAT).
+
+# TT030 para Poseidon (20261210)
+
+Core de origen: el mismo repositorio, rama `main` (submodulo `TT030_MiSTer/`,
+03d7ec2), proyecto TT030.qpf: FALCON_TT, sin DSP ni IDE. El Falcon sigue en
+`Falcon_MiSTer/` (rama ap030) sin cambios.
+
+## Decisiones
+
+- Carpeta `tt030/` con su proyecto (tt030_poseidon.qsf: los pines y ajustes
+  del Falcon) y `rtl/tt030_mist_top.sv` (el falcon_mist_top con lo del TT).
+  Se comparten falcon_sdram, falcon_sd_bridge, falcon_vga_resync,
+  falcon_fpu_mbox, la FPU y el PLL (`poseidon/pll.v`).
+- Memoria (Ron: ST-RAM 10 MB como mucho y el resto TT-RAM): la SDRAM tiene
+  32 MB (QMTECH EP4CGX150, W9825G6KH, 8192 filas x 512 columnas x 4 bancos,
+  comprobado en su manual). Los primeros 16 MB son el espacio de 24 bits
+  (ST-RAM 10 o 4 MB, TOS $E00000, buzon de la FPU $E90000, impresora $EB8000,
+  cartucho $FA0000) y los otros 16 MB la TT-RAM en $01000000-$01FFFFFF.
+  falcon_sdram tiene ADDR_BITS (21 el Falcon, 22 el TT).
+- TT-RAM de 16 MB: en el core la opcion 1 es 64 MB; tt030/build_tt.tcl
+  parchea falcon_cpubus.sv (decodificacion: a[31:24] < $02) y
+  falcon_system.sv (tt_top = $2000000, limite del DMA del SCSI) en
+  tt030/rtl/falcon/. OSD "TT-RAM: 16 MB / None", al reset en frio.
+- falcon_fpu_mbox: el buzon se elegia con c_ADDR[20:7]; en el TT la TT-RAM
+  ($01E90000) caia en el. Ahora c_ADDR[24:7] (en el Falcon da igual).
+- Discos: 4 imagenes, Floppy A, Floppy B / CD (como en el Falcon), SCSI 0 y
+  SCSI 1 (falcon_sd_bridge TT = 1). El TT no tiene IDE.
+- Video: monitor fijo "VGA en color" (TOS ofrece ST baja/media/alta y TT
+  baja/media, todo con base de 25,175 MHz: va siempre por falcon_vga_resync).
+  El Videl se parchea a 48/61 igual que en el Falcon (en main son
+  localparam FW'(...), otro texto). TT alta (1280x960 ECL) no: el core la da
+  a 32 MHz, 22 kHz / 22 Hz, y en MiSTer la arregla el escalador.
+- Fuera: tarjeta VME (ATW800/ET4000, van por el framebuffer del escalador),
+  DaynaPORT y la impresora (programas del ARM), puertos serie/MIDI, NVRAM.
+- Espera a la FPU (fpu_hold) como Falcon.sv con FALCON_TT; aqui el buzon
+  contesta enseguida.
+- Workflow: matriz con los dos cores (Falcon030 y TT030).
+
+## Comprobado
+
+- [x] tb_sdram con -DA22 (32 MB, mitad de las palabras en las filas altas):
+      0 errores; sin -DA22, igual que antes.
+- [x] tb_sd_bridge con -DTT (imagenes 2/3 en SCSI 0/1, montaje, ventana del
+      SCSI 1) y sin el: 0 errores.
+- [x] tb_fpu_mbox: 0 errores (el banco usaba una direccion DDR3 con los bits
+      22-23 a 1, que no da el arbitro: corregida a la de verdad, 0x6000000).
+
+- [x] Compilacion completa (Quartus 17.0.2, semilla 2, 0-85 C): 101.601 LE
+      (68 %), 975.168 bits de memoria (15 %), 46 multiplicadores de 9 bits.
+      Sin holguras negativas en ningun modelo: setup a 85 C clk_sys +4,37,
+      clk_mem +0,73, clk_rd +1,59, sdram_clk +2,70, clk_pix +31,7 ns; hold
+      peor +0,27 ns (+0,09 en el modelo rapido). Por bloques: CPU 51.824 LE,
+      FPU y buzon 22.121, SCSI 3.369, FDC 3.899, Videl 2.735, crossbar 2.745,
+      dos MFP 2.203, SCC 536 (el TT no tiene blitter: 57 LE). Lo de las
+      tarjetas VME desaparece al estar vme_sel a 0.
+      releases/TT030_poseidon_20261210.rbf.
+- [x] build_tt.tcl: los tres parches aplicados (diff comprobado en la copia
+      de trabajo).
+
+## Pendiente
+
+- [ ] Prueba en la placa: TOS 3.06 o EmuTOS como TT030.ROM, ST-RAM 10 MB,
+      TT-RAM 16 MB (TOS la cuenta en el arranque), disquetes, SCSI, FPU
+- [ ] TT alta: haria falta un framebuffer propio (1280x960x1 = 150 KB) y
+      una salida de 108 MHz; o pasarlo a 640x480 promediando
+- [ ] Pasar el Falcon tambien a la rama main (correcciones del puente de la
+      FPU con FSAVE/FRESTORE, etc.), si Ron lo confirma

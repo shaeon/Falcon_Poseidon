@@ -49,8 +49,10 @@ module falcon_fpu_mbox #(
 	output wire        s_WE
 );
 
-// buzon: palabras de 64 bits $1D2000-$1D207F (guest $E90000-$E903FF)
-wire sel = (c_ADDR[20:7] == 14'h3A40);
+// buzon: palabras de 64 bits $1D2000-$1D207F (guest $E90000-$E903FF). Los
+// bits [24:21] tambien a 0: en el TT030 la TT-RAM ($01000000-) lleva el 21 a 1
+// y $01E90000 no es el buzon
+wire sel = (c_ADDR[24:7] == 18'h03A40);
 
 assign s_RD       = c_RD & !sel;
 assign s_WE       = c_WE & !sel;

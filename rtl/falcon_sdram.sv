@@ -25,7 +25,8 @@
 //
 // SDRAM: CAS 3, rafaga de 4 (una palabra de 64 bits = 4 x 16), siempre con
 // autoprecarga, asi que entre ordenes todos los bancos estan cerrados.
-//   palabra de 64 bits w[20:0] -> media palabra hw = {w, 2'b00}
+//   palabra de 64 bits w[ADDR_BITS-1:0] -> media palabra hw = {w, 2'b00}
+//   (ADDR_BITS 21: 16 MB, el Falcon; 22: los 32 MB, el TT030 con TT-RAM)
 //   columna = hw[COL_BITS-1:0], banco = hw[COL_BITS+1:COL_BITS], fila = resto
 // Una rafaga de 4 palabras son 16 columnas alineadas: misma fila siempre.
 //
@@ -34,7 +35,8 @@
 `default_nettype none
 
 module falcon_sdram #(
-	parameter COL_BITS = 9,          // 9: 32 MB (8192 x 512 x 4); 8: 16 MB
+	parameter COL_BITS = 9,          // 9: chip de 32 MB (8192 x 512 x 4); 8: 16 MB
+	parameter ADDR_BITS = 21,        // palabras de 64 bits usadas: 21 = 16 MB, 22 = 32 MB
 	parameter RD_LAT   = 5,          // ciclos de clk_mem de la orden READ al dato en dq_in
 	parameter MEM_HZ   = 96_000_000
 ) (
@@ -76,7 +78,7 @@ reg        ready_s = 1'b0;
 assign DDRAM_BUSY = busy | ~ready_s;
 
 reg        req_t = 1'b0;          // cambia con cada orden aceptada
-reg [20:0] r_addr;
+reg [ADDR_BITS-1:0] r_addr;
 reg [63:0] r_din;
 reg  [7:0] r_be;
 reg        r_we;
@@ -96,7 +98,7 @@ always @(posedge clk) begin
 	ready_s <= ready;
 
 	if (!busy && ready_s && (DDRAM_RD || DDRAM_WE)) begin
-		r_addr  <= DDRAM_ADDR[20:0];
+		r_addr  <= DDRAM_ADDR[ADDR_BITS-1:0];
 		r_din   <= DDRAM_DIN;
 		r_be    <= DDRAM_BE;
 		r_we    <= DDRAM_WE;
@@ -165,13 +167,13 @@ reg        ready_r = 1'b0;
 assign ready = ready_r;
 
 // copia de la orden en este dominio (estable desde que cambia req_t)
-reg [20:0] m_addr;
+reg [ADDR_BITS-1:0] m_addr;
 reg [63:0] m_din;
 reg  [7:0] m_be;
 reg        m_burst;
 
-wire [22:0] hw   = {m_addr, 2'b00};
-wire [12:0] row  = hw[22 -: (21 - COL_BITS)] ;
+wire [ADDR_BITS+1:0] hw = {m_addr, 2'b00};
+wire [12:0] row  = hw[ADDR_BITS+1 -: (ADDR_BITS - COL_BITS)];
 wire  [1:0] bank = hw[COL_BITS +: 2];
 wire  [8:0] col0 = hw[COL_BITS-1:0];
 
