@@ -105,7 +105,10 @@ FPU, VGA video) and its own top level, `rtl/tt030_mist_top.sv`.
 - **Video.** VGA colour monitor: ST low, medium and high, TT low and medium,
   all at 31 kHz through the even pixel clock output. TT high (1280x960, ECL
   monitor) is not there: the core makes it at 32 MHz (22 kHz, 22 Hz) and on
-  MiSTer the scaler converts it.
+  MiSTer the scaler converts it. In ST low and medium the TT shows 16 border
+  points on each side (672 wide); the OSD "ST border" option crops them to 640
+  (the default), which is what capture devices expect (at 672 they sample it
+  wrong: columns and mixed colours), or keeps them ("Full").
 - **Left out:** the VME cards (ATW800/2, Nova ET4000; on MiSTer they use the
   scaler's frame buffer), the DaynaPORT and the printer (served by ARM
   programs on MiSTer), the serial and MIDI ports and NVRAM saving.

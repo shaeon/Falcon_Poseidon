@@ -25,12 +25,20 @@
 //============================================================================
 `default_nettype none
 
-module falcon_vga_resync (
+module falcon_vga_resync #(
+	// Ancho visible maximo (0 = sin limite). El TT030 da los modos ST (baja y
+	// media) con el borde dentro de la ventana visible: 672 puntos, y un
+	// monitor que espera 640x480 los muestrea mal (columnas, colores mezclados).
+	// Con MAXW = 640 y crop a 1 los puntos de mas se borran a partes iguales a
+	// cada lado.
+	parameter integer MAXW = 0
+) (
 	input  wire       clk,          // 32 MHz
 	input  wire       reset,
 	input  wire       ce_pix,
 	input  wire [5:0] r_in, g_in, b_in,
 	input  wire       hs_in, vs_in, hb_in, vb_in,
+	input  wire       crop,         // (cualquier reloj, estatica) recorte a MAXW
 	output reg        use25 = 1'b0, // (clk) la imagen debe salir por clk_pix
 
 	input  wire       clk_pix,      // 25,205 MHz, 48/61 de clk
@@ -100,7 +108,9 @@ end
 //---------------------------------------------------------------------------
 reg  [7:0] wg1, wg2;
 reg  [1:0] div1, div2;
+reg        crop1, crop2;
 always @(posedge clk_pix) begin
+	crop1 <= crop; crop2 <= crop1;
 	wg1 <= wgray; wg2 <= wg1;
 	div1 <= div_w; div2 <= div1;
 end
@@ -116,6 +126,9 @@ endfunction
 localparam [7:0] TARGET = 8'd96;
 
 reg  [7:0] rptr = 8'd0;
+reg [10:0] vis_n = 11'd0, vis_w = 11'd0;   // MAXW: puntos visibles (esta linea / la anterior)
+reg        hb_r = 1'b1;
+wire [10:0] cut = (vis_w - MAXW[10:0]) >> 1;
 reg  [1:0] rdiv = 2'd0;
 reg [21:0] q;
 wire [7:0] wbin = gray2bin(wg2);
@@ -129,6 +142,16 @@ always @(posedge clk_pix) begin
 
 	if (rd_ce) begin
 		{hb, vb, hs, vs, r, g, b} <= q;
+		if (MAXW != 0) begin
+			// ancho de la linea anterior y posicion en esta
+			if (!q[21]) vis_n <= vis_n + (11'd1 << div2);   // en puntos de clk_pix
+			if (q[21] && !hb_r) begin vis_w <= vis_n; vis_n <= 11'd0; end
+			hb_r <= q[21];
+			if (crop2 && !q[21] && vis_w > MAXW[10:0] &&
+			    (vis_n < cut || vis_n >= vis_w - cut)) begin
+				hb <= 1'b1; r <= 6'd0; g <= 6'd0; b <= 6'd0;
+			end
+		end
 		if (occ < 8'd16 || occ > 8'd240)
 			rptr <= wbin - TARGET;                    // arranque o cambio de modo
 		else

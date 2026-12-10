@@ -104,7 +104,10 @@ IDE), en el submódulo `TT030_MiSTer/`. Usa los mismos módulos que el Falcon
 - **Vídeo.** Monitor VGA en color: ST baja, media y alta, y TT baja y media,
   todo a 31 kHz por la salida con reloj de píxel uniforme. La resolución TT
   alta (1280x960, monitor ECL) no está: el core la genera a 32 MHz (22 kHz,
-  22 Hz) y en MiSTer la convierte el escalador.
+  22 Hz) y en MiSTer la convierte el escalador. En ST baja y media el TT saca
+  16 puntos de borde a cada lado (672 de ancho); la opción "ST border" del OSD
+  los recorta a 640 (por defecto), que es lo que esperan las capturadoras
+  (con 672 muestrean mal: columnas y colores mezclados), o los deja ("Full").
 - **Fuera:** las tarjetas VME (ATW800/2, Nova ET4000; en MiSTer van por el
   framebuffer del escalador), el DaynaPORT y la impresora (en MiSTer los
   atienden programas del ARM), los puertos serie y MIDI y la NVRAM guardada.

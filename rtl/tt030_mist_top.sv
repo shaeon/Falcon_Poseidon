@@ -70,6 +70,7 @@ localparam bit BIG_OSD = 0;
 // disquete B (.ST) o el CD-ROM (.ISO), segun el tamano (falcon_sd_bridge).
 //   status[3]   ST-RAM: 10 MB, 4 MB
 //   status[12]  TT-RAM: 16 MB, ninguna (se toma en el reset en frio)
+//   status[13]  borde de los modos ST: recortado a 640 puntos, completo (672)
 localparam CONF_STR = {
 	"TT030;;",
 	"F,IMGROM,Load TOS;",
@@ -80,6 +81,7 @@ localparam CONF_STR = {
 	"S3U,VHDIMGHDF,SCSI 1;",
 	"O3,ST-RAM,10 MB,4 MB;",
 	"OC,TT-RAM,16 MB,None;",
+	"OD,ST border,640,Full;",
 	"T0,Reset;",
 	"T7,Cold Reset;",
 	"V,v",`BUILD_DATE
@@ -552,13 +554,16 @@ wire       use25;
 wire [5:0] p_r, p_g, p_b;
 wire       p_hs, p_vs, p_hb, p_vb;
 
-falcon_vga_resync vga_resync
+// MAXW 640: los modos ST del TT traen 16 puntos de borde a cada lado (672);
+// recortados (por defecto) caben en el 640x480 que esperan las capturadoras
+falcon_vga_resync #(.MAXW(640)) vga_resync
 (
 	.clk(clk_sys),
 	.reset(fb),
 	.ce_pix(ce_pix),
 	.r_in(r[7:2]), .g_in(g[7:2]), .b_in(b[7:2]),
 	.hs_in(hs), .vs_in(vs), .hb_in(hblank), .vb_in(vblank),
+	.crop(~status[13]),
 	.use25(use25),
 	.clk_pix(clk_pix),
 	.r(p_r), .g(p_g), .b(p_b),

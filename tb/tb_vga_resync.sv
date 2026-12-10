@@ -27,7 +27,7 @@ always @(posedge clk) begin
 end
 wire use25; wire [5:0] r, g, b; wire hs, vs, hb, vb;
 falcon_vga_resync dut (.clk(clk), .reset(1'b0), .ce_pix(ce), .r_in(r_in), .g_in(6'd0), .b_in(6'd0),
-	.hs_in(hs_in), .vs_in(vs_in), .hb_in(hb_in), .vb_in(vb_in), .use25(use25),
+	.hs_in(hs_in), .vs_in(vs_in), .hb_in(hb_in), .vb_in(vb_in), .crop(1'b0), .use25(use25),
 	.clk_pix(clk_pix), .r(r), .g(g), .b(b), .hs(hs), .vs(vs), .hb(hb), .vb(vb));
 integer t = 0, last = 0, lines = 0, errors = 0, minl = 99999, maxl = 0, fixes = 0, n799 = 0, n801 = 0;
 reg hb_d = 1; reg [5:0] exp_r; integer col = 0; reg vis_d = 0; integer st = 0;

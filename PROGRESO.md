@@ -196,8 +196,26 @@ Core de origen: el mismo repositorio, rama `main` (submodulo `TT030_MiSTer/`,
       dos MFP 2.203, SCC 536 (el TT no tiene blitter: 57 LE). Lo de las
       tarjetas VME desaparece al estar vme_sel a 0.
       releases/TT030_poseidon_20261210.rbf.
+- [x] Con la opcion ST border (20261211): 101.907 LE (68 %), sin holguras
+      negativas (clk_sys +4,56 ns a 85 C, hold peor +0,10 ns).
+      releases/TT030_poseidon_20261211.rbf.
 - [x] build_tt.tcl: los tres parches aplicados (diff comprobado en la copia
       de trabajo).
+
+## Prueba en placa 1 (Ron, 20261210)
+
+- Arranca con TOS 3.05 y EmuTOS; TT baja/media y mono bien. En ST baja y
+  media, por la capturadora, colores mezclados (rosa, puntos); por VGA directa
+  al monitor (NEC LV15m) bien, tambien juegos (Manic Miner). Los avisos BAD
+  ROM CRC salen tambien en MiSTer: son de esa ROM.
+- Causa: en los modos ST el TT da 16 puntos de borde a cada lado dentro de la
+  zona visible (672 de 800) y la capturadora, que espera 640x480, muestrea mal.
+  Se comprobo antes que no era el core: Videl con 48/61 frente al original
+  (mismas lineas), con mas latencia de memoria (sin underruns), y TOS 3.05 en
+  la simulacion completa del core (escribe la paleta ST con valores 0x0FFF...).
+- Arreglo: falcon_vga_resync MAXW/crop; OSD "ST border: 640 / Full"
+  (status[13]), 640 por defecto. Simulado: ST baja sale a 640 con recorte y a
+  672 sin el; tb_vga_resync sin errores.
 
 ## Pendiente
 

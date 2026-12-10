@@ -525,6 +525,7 @@ falcon_vga_resync vga_resync
 	.ce_pix(ce_pix),
 	.r_in(r[7:2]), .g_in(g[7:2]), .b_in(b[7:2]),
 	.hs_in(hs), .vs_in(vs), .hb_in(hblank), .vb_in(vblank),
+	.crop(1'b0),
 	.use25(use25),
 	.clk_pix(clk_pix),
 	.r(p_r), .g(p_g), .b(p_b),
